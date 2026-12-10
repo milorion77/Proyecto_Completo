@@ -1,0 +1,80 @@
+# models/cita_model.py - unica capa que habla con la tabla "citas"
+from db import get_connection
+
+
+def _serializar(fila):
+    if fila is None:
+        return None
+    if fila.get("costo") is not None:
+        fila["costo"] = float(fila["costo"])
+    if fila.get("fecha") is not None:
+        fila["fecha"] = fila["fecha"].isoformat()
+    return fila
+
+
+def listar():
+    con = get_connection()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute(
+        """SELECT id_cita, fecha, motivo, diagnostico, costo, id_mascota
+           FROM citas ORDER BY id_cita;"""
+    )
+    filas = cursor.fetchall()
+    cursor.close()
+    con.close()
+    return [_serializar(fila) for fila in filas]
+
+
+def obtener(id_cita):
+    con = get_connection()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute(
+        """SELECT id_cita, fecha, motivo, diagnostico, costo, id_mascota
+           FROM citas WHERE id_cita = %s;""",
+        (id_cita,),
+    )
+    fila = cursor.fetchone()
+    cursor.close()
+    con.close()
+    return _serializar(fila)
+
+
+def crear(fecha, motivo, diagnostico, costo, id_mascota):
+    con = get_connection()
+    cursor = con.cursor()
+    cursor.execute(
+        """INSERT INTO citas (fecha, motivo, diagnostico, costo, id_mascota)
+           VALUES (%s, %s, %s, %s, %s);""",
+        (fecha, motivo, diagnostico, costo, id_mascota),
+    )
+    con.commit()
+    nuevo_id = cursor.lastrowid
+    cursor.close()
+    con.close()
+    return obtener(nuevo_id)
+
+
+def actualizar(id_cita, fecha, motivo, diagnostico, costo, id_mascota):
+    con = get_connection()
+    cursor = con.cursor()
+    cursor.execute(
+        """UPDATE citas SET fecha = %s, motivo = %s, diagnostico = %s, costo = %s, id_mascota = %s
+           WHERE id_cita = %s;""",
+        (fecha, motivo, diagnostico, costo, id_mascota, id_cita),
+    )
+    con.commit()
+    filas_afectadas = cursor.rowcount
+    cursor.close()
+    con.close()
+    return filas_afectadas > 0
+
+
+def eliminar(id_cita):
+    con = get_connection()
+    cursor = con.cursor()
+    cursor.execute("DELETE FROM citas WHERE id_cita = %s;", (id_cita,))
+    con.commit()
+    filas_afectadas = cursor.rowcount
+    cursor.close()
+    con.close()
+    return filas_afectadas > 0

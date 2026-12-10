@@ -1,0 +1,13 @@
+# Backend (Python)
+BACKEND/venv/
+BACKEND/__pycache__/
+BACKEND/**/__pycache__/
+BACKEND/.env
+
+# Frontend (Node)
+FRONTEND/node_modules/
+FRONTEND/dist/
+
+# Sistema
+.DS_Store
+Thumbs.db
