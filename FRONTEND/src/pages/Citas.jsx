@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { CalendarHeart, Plus, Pencil, Trash2 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { listarMascotas } from "../api/mascotas";
 import {
   listarCitas,
@@ -16,6 +18,7 @@ const FORM_VACIO = {
 };
 
 export default function Citas() {
+  const { esVeterinario } = useAuth();
   const [citas, setCitas] = useState([]);
   const [mascotas, setMascotas] = useState([]);
   const [form, setForm] = useState(FORM_VACIO);
@@ -79,6 +82,11 @@ export default function Citas() {
     });
   }
 
+  function cancelar() {
+    setEditandoId(null);
+    setForm(FORM_VACIO);
+  }
+
   async function borrar(id) {
     setError("");
     try {
@@ -90,41 +98,51 @@ export default function Citas() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <h1 className="text-2xl font-semibold text-gray-800 mb-4">Citas</h1>
+    <div className="max-w-5xl mx-auto px-6 py-8">
+      <div className="flex items-center gap-3 mb-6">
+        <div className="bg-brand-50 text-brand-600 p-3 rounded-xl">
+          <CalendarHeart size={22} />
+        </div>
+        <div>
+          <h1 className="text-xl font-extrabold text-gray-900">
+            {esVeterinario ? "Citas" : "Mis citas"}
+          </h1>
+          <p className="text-sm text-gray-500">
+            {esVeterinario ? "Consultas agendadas en la clínica." : "Tus consultas agendadas."}
+          </p>
+        </div>
+      </div>
 
       {error && (
-        <p className="bg-red-100 text-red-700 text-sm rounded-md px-3 py-2 mb-4">
-          {error}
-        </p>
+        <p className="bg-red-50 text-red-700 text-sm rounded-lg px-3 py-2 mb-4">{error}</p>
       )}
 
       <form
         onSubmit={manejarSubmit}
-        className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-white border border-gray-200 rounded-md p-4 mb-6"
+        className="bg-white rounded-xl shadow-soft p-5 mb-6 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3"
       >
         <input
-          className="border rounded-md px-3 py-2 text-sm"
+          className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
           type="date"
           value={form.fecha}
           onChange={(e) => setForm({ ...form, fecha: e.target.value })}
           required
         />
         <input
-          className="border rounded-md px-3 py-2 text-sm"
+          className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
           placeholder="Motivo"
           value={form.motivo}
           onChange={(e) => setForm({ ...form, motivo: e.target.value })}
           required
         />
         <input
-          className="border rounded-md px-3 py-2 text-sm"
+          className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
           placeholder="Diagnóstico"
           value={form.diagnostico}
           onChange={(e) => setForm({ ...form, diagnostico: e.target.value })}
         />
         <input
-          className="border rounded-md px-3 py-2 text-sm"
+          className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
           placeholder="Costo"
           type="number"
           step="0.01"
@@ -133,7 +151,7 @@ export default function Citas() {
           required
         />
         <select
-          className="border rounded-md px-3 py-2 text-sm"
+          className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
           value={form.id_mascota}
           onChange={(e) => setForm({ ...form, id_mascota: e.target.value })}
           required
@@ -145,62 +163,77 @@ export default function Citas() {
             </option>
           ))}
         </select>
-        <button
-          type="submit"
-          className="bg-blue-600 text-white text-sm rounded-md px-3 py-2 hover:bg-blue-700"
-        >
-          {editandoId ? "Guardar cambios" : "Crear cita"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            className="flex-1 flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-lg px-3 py-2.5 transition-colors"
+          >
+            <Plus size={16} /> {editandoId ? "Guardar" : "Crear"}
+          </button>
+          {editandoId && (
+            <button
+              type="button"
+              onClick={cancelar}
+              className="text-sm text-gray-500 px-2 hover:text-gray-700"
+            >
+              Cancelar
+            </button>
+          )}
+        </div>
       </form>
 
-      <table className="w-full text-sm text-left border border-gray-200 rounded-md overflow-hidden">
-        <thead className="bg-gray-100 text-gray-600">
-          <tr>
-            <th className="px-3 py-2">ID</th>
-            <th className="px-3 py-2">Fecha</th>
-            <th className="px-3 py-2">Motivo</th>
-            <th className="px-3 py-2">Diagnóstico</th>
-            <th className="px-3 py-2">Costo</th>
-            <th className="px-3 py-2">Mascota</th>
-            <th className="px-3 py-2">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {citas.map((cita) => (
-            <tr key={cita.id_cita} className="border-t border-gray-200">
-              <td className="px-3 py-2">{cita.id_cita}</td>
-              <td className="px-3 py-2">{cita.fecha}</td>
-              <td className="px-3 py-2">{cita.motivo}</td>
-              <td className="px-3 py-2">{cita.diagnostico || "-"}</td>
-              <td className="px-3 py-2">
-                $ {Number(cita.costo).toLocaleString("es-CO")}
-              </td>
-              <td className="px-3 py-2">{nombreDeMascota(cita.id_mascota)}</td>
-              <td className="px-3 py-2 space-x-2">
-                <button
-                  className="text-blue-600 hover:underline"
-                  onClick={() => editar(cita)}
-                >
-                  Editar
-                </button>
-                <button
-                  className="text-red-600 hover:underline"
-                  onClick={() => borrar(cita.id_cita)}
-                >
-                  Eliminar
-                </button>
-              </td>
-            </tr>
-          ))}
-          {citas.length === 0 && (
+      <div className="bg-white rounded-xl shadow-soft overflow-hidden">
+        <table className="w-full text-sm text-left">
+          <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
             <tr>
-              <td className="px-3 py-4 text-gray-500" colSpan={7}>
-                No hay citas registradas.
-              </td>
+              <th className="px-5 py-3 font-semibold">Fecha</th>
+              <th className="px-5 py-3 font-semibold">Motivo</th>
+              <th className="px-5 py-3 font-semibold">Diagnóstico</th>
+              <th className="px-5 py-3 font-semibold">Costo</th>
+              <th className="px-5 py-3 font-semibold">Mascota</th>
+              <th className="px-5 py-3 font-semibold text-right">Acciones</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {citas.map((cita) => (
+              <tr key={cita.id_cita} className="hover:bg-gray-50">
+                <td className="px-5 py-3 text-gray-600">{cita.fecha}</td>
+                <td className="px-5 py-3 font-medium text-gray-800">{cita.motivo}</td>
+                <td className="px-5 py-3 text-gray-600">{cita.diagnostico || "—"}</td>
+                <td className="px-5 py-3 font-semibold text-brand-700">
+                  $ {Number(cita.costo).toLocaleString("es-CO")}
+                </td>
+                <td className="px-5 py-3 text-gray-600">{nombreDeMascota(cita.id_mascota)}</td>
+                <td className="px-5 py-3">
+                  <div className="flex justify-end gap-3">
+                    <button
+                      onClick={() => editar(cita)}
+                      className="text-gray-400 hover:text-brand-600"
+                      title="Editar"
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      onClick={() => borrar(cita.id_cita)}
+                      className="text-gray-400 hover:text-red-600"
+                      title="Eliminar"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {citas.length === 0 && (
+              <tr>
+                <td className="px-5 py-8 text-center text-gray-400" colSpan={6}>
+                  No hay citas registradas.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

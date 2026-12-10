@@ -14,6 +14,20 @@ def listar():
     return filas
 
 
+def listar_por_dueno(id_dueno):
+    con = get_connection()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute(
+        """SELECT id_mascota, nombre, especie, raza, edad, id_dueno
+           FROM mascotas WHERE id_dueno = %s ORDER BY id_mascota;""",
+        (id_dueno,),
+    )
+    filas = cursor.fetchall()
+    cursor.close()
+    con.close()
+    return filas
+
+
 def obtener(id_mascota):
     con = get_connection()
     cursor = con.cursor(dictionary=True)

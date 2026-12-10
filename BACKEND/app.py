@@ -5,10 +5,12 @@ from flask_cors import CORS
 from routes.dueno_routes import dueno_bp
 from routes.mascota_routes import mascota_bp
 from routes.cita_routes import cita_bp
+from routes.auth_routes import auth_bp
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "http://localhost:5173"}})
 
+app.register_blueprint(auth_bp)
 app.register_blueprint(dueno_bp)
 app.register_blueprint(mascota_bp)
 app.register_blueprint(cita_bp)

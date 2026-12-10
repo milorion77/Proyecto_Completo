@@ -1,9 +1,19 @@
-# controllers/mascota_controller.py - valida los datos y aplica las reglas de negocio
-from flask import jsonify
+# controllers/mascota_controller.py - valida los datos, aplica reglas de negocio y alcance por rol
+from flask import jsonify, g
 from models import mascota_model, dueno_model
 
 
+def _es_cliente():
+    return g.usuario.get("rol") == "CLIENTE"
+
+
+def _es_propia(mascota):
+    return mascota is not None and mascota["id_dueno"] == g.usuario.get("id_dueno")
+
+
 def listar_mascotas():
+    if _es_cliente():
+        return jsonify(mascota_model.listar_por_dueno(g.usuario["id_dueno"])), 200
     return jsonify(mascota_model.listar()), 200
 
 
@@ -11,6 +21,8 @@ def obtener_mascota(id_mascota):
     mascota = mascota_model.obtener(id_mascota)
     if mascota is None:
         return jsonify({"error": "Mascota no encontrada"}), 404
+    if _es_cliente() and not _es_propia(mascota):
+        return jsonify({"error": "No tienes acceso a esta mascota"}), 403
     return jsonify(mascota), 200
 
 
@@ -20,7 +32,7 @@ def _validar_datos(datos):
     especie = datos.get("especie")
     raza = datos.get("raza")
     edad = datos.get("edad")
-    id_dueno = datos.get("id_dueno")
+    id_dueno = g.usuario["id_dueno"] if _es_cliente() else datos.get("id_dueno")
 
     if not nombre:
         return None, ("El campo 'nombre' es obligatorio", 400)
@@ -48,8 +60,11 @@ def crear_mascota(datos):
 
 
 def actualizar_mascota(id_mascota, datos):
-    if mascota_model.obtener(id_mascota) is None:
+    actual = mascota_model.obtener(id_mascota)
+    if actual is None:
         return jsonify({"error": "Mascota no encontrada"}), 404
+    if _es_cliente() and not _es_propia(actual):
+        return jsonify({"error": "No tienes acceso a esta mascota"}), 403
 
     valores, error = _validar_datos(datos)
     if error:
@@ -62,7 +77,11 @@ def actualizar_mascota(id_mascota, datos):
 
 
 def eliminar_mascota(id_mascota):
-    if mascota_model.obtener(id_mascota) is None:
+    actual = mascota_model.obtener(id_mascota)
+    if actual is None:
         return jsonify({"error": "Mascota no encontrada"}), 404
+    if _es_cliente() and not _es_propia(actual):
+        return jsonify({"error": "No tienes acceso a esta mascota"}), 403
+
     mascota_model.eliminar(id_mascota)
     return jsonify({"mensaje": "Mascota eliminada"}), 200

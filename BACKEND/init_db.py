@@ -2,6 +2,7 @@
 import os
 import mysql.connector
 from dotenv import load_dotenv
+from werkzeug.security import generate_password_hash
 
 load_dotenv()
 
@@ -51,6 +52,20 @@ CREATE TABLE IF NOT EXISTS citas (
 );
 """)
 
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS usuarios (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    rol ENUM('VETERINARIO', 'CLIENTE') NOT NULL,
+    especialidad VARCHAR(100),
+    id_dueno INT UNIQUE,
+    creado_en DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_dueno) REFERENCES duenos(id_dueno)
+);
+""")
+
 # 3. Datos semilla (solo si la tabla duenos esta vacia)
 cursor.execute("SELECT COUNT(*) FROM duenos;")
 if cursor.fetchone()[0] == 0:
@@ -72,7 +87,38 @@ if cursor.fetchone()[0] == 0:
     )
     print("Datos semilla insertados: 1 dueno, 1 mascota, 1 cita.")
 else:
-    print("La tabla duenos ya tiene datos, no se insertan semillas.")
+    cursor.execute("SELECT id_dueno FROM duenos ORDER BY id_dueno LIMIT 1;")
+    id_dueno = cursor.fetchone()[0]
+    print("La tabla duenos ya tiene datos, no se insertan semillas de negocio.")
+
+# 4. Cuentas de acceso semilla (solo si la tabla usuarios esta vacia)
+cursor.execute("SELECT COUNT(*) FROM usuarios;")
+if cursor.fetchone()[0] == 0:
+    cursor.execute(
+        """INSERT INTO usuarios (nombre, email, password_hash, rol, especialidad, id_dueno)
+           VALUES (%s, %s, %s, 'VETERINARIO', %s, NULL);""",
+        (
+            "Dra. Valentina Rios",
+            "veterinario@vetcare.com",
+            generate_password_hash("vetcare123"),
+            "Medicina General",
+        ),
+    )
+    cursor.execute(
+        """INSERT INTO usuarios (nombre, email, password_hash, rol, especialidad, id_dueno)
+           VALUES (%s, %s, %s, 'CLIENTE', NULL, %s);""",
+        (
+            "Camilo Gonzalez",
+            "cliente@vetcare.com",
+            generate_password_hash("vetcare123"),
+            id_dueno,
+        ),
+    )
+    print("Cuentas semilla creadas:")
+    print("  Veterinario -> veterinario@vetcare.com / vetcare123")
+    print("  Cliente     -> cliente@vetcare.com / vetcare123")
+else:
+    print("La tabla usuarios ya tiene datos, no se insertan cuentas semilla.")
 
 conexion.commit()
 cursor.close()

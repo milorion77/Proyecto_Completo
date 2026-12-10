@@ -25,6 +25,23 @@ def listar():
     return [_serializar(fila) for fila in filas]
 
 
+def listar_por_dueno(id_dueno):
+    con = get_connection()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute(
+        """SELECT c.id_cita, c.fecha, c.motivo, c.diagnostico, c.costo, c.id_mascota
+           FROM citas c
+           JOIN mascotas m ON m.id_mascota = c.id_mascota
+           WHERE m.id_dueno = %s
+           ORDER BY c.id_cita;""",
+        (id_dueno,),
+    )
+    filas = cursor.fetchall()
+    cursor.close()
+    con.close()
+    return [_serializar(fila) for fila in filas]
+
+
 def obtener(id_cita):
     con = get_connection()
     cursor = con.cursor(dictionary=True)
